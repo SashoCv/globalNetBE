@@ -92,6 +92,12 @@ class PublicShopController extends Controller
     // POST /api/public/shop-vendors  — public vendor signup
     public function storeVendor(Request $request): JsonResponse
     {
+        // People type "firma.mk/shop" without a scheme; the url rule would reject it.
+        $website = trim((string) $request->input('website', ''));
+        if ($website !== '' && !preg_match('#^https?://#i', $website)) {
+            $request->merge(['website' => 'https://' . $website]);
+        }
+
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'edb' => 'nullable|string|max:32',
@@ -103,9 +109,12 @@ class PublicShopController extends Controller
             'description' => 'nullable|string',
             'logo' => 'nullable|string|max:500',
             'website' => 'nullable|url|max:500',
+            'has_delivery' => 'nullable|boolean',
             'category_ids' => 'nullable|array',
             'category_ids.*' => 'integer|exists:shop_categories,id',
         ]);
+
+        $validated['has_delivery'] = (bool) ($validated['has_delivery'] ?? false);
 
         $categoryIds = $validated['category_ids'] ?? [];
         unset($validated['category_ids']);
